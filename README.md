@@ -1,49 +1,75 @@
 # posix-shell-rust
 
-A POSIX-compliant shell implementation written in Rust, built from the ground up
-against the [POSIX.1-2017 shell grammar](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html).
+A shell written from scratch in Rust, following the
+[POSIX.1-2017 shell grammar](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html).
+The lexer and the parser are written by hand, with no parser generator.
 
 ## Status
 
-Work in progress. The following are implemented:
+Work in progress: the shell parses commands and prints their syntax tree. **It does not execute
+them yet.**
 
-- Lexer with full operator and reserved word recognition
-- Recursive descent parser covering the complete POSIX shell grammar
-- AST pretty-printer
+| Part | State |
+|---|---|
+| Lexer: operators, reserved words, quotes | done |
+| Parser: lists, pipelines, `if`, `for`, `while`, `until`, `case`, subshells | done |
+| Syntax tree printer | done |
+| Parser: functions, `{ }` groups, here-documents, arithmetic expansion | to do |
+| Reporting incomplete input, such as an `if` without `fi` | to do |
+| Execution and built-in commands | to do |
 
 ## Quick start
 
 ```sh
 cargo build
-./target/debug/posix-shell-rust -p -c 'echo hello world'
-./target/debug/posix-shell-rust --pretty-printer -c 'echo hello world' # string
-./target/debug/posix-shell-rust -p file.txt # file 
-./target/debug/posix-shell-rust -p # standard input
+./target/debug/posix-shell-rust -p -c 'if true; then echo hello | cat; fi'
 ```
 
-It is recommended to use single quotes when using string as input so your own
-shell won't interact with the input.
+prints:
 
-### Flags
+```
+if
+    command: true
+then
+    command: echo hello | command: cat
+fi
+```
+
+It also reads a file or standard input:
+
+```sh
+./target/debug/posix-shell-rust -p script.sh
+./target/debug/posix-shell-rust -p < script.sh
+```
 
 | Flag | Description |
 |------|-------------|
-| `-c <string>` | Execute a command string |
-| `-p` or `--pretty-print` | Print the parsed AST instead of executing |
+| `-c <string>` | Read the commands from a string |
+| `-p`, `--pretty-print` | Print the syntax tree (required until execution works) |
 
-## Project structure
+## How it works
 
-src/ 
-├── ast/ # AST definitions 
-│ └── pretty_print/ # AST pretty-printer 
-├── lexer/ # Tokenization 
-├── parser/ # Recursive descent parser 
-├── exec/ # Execution engine (WIP) 
-│ └── builtin/ # Built-in commands 
-├── io_backend/ # Input handling (stdin, files, etc.) 
-├── variables/ # Shell variables & environment 
-└── main.rs # Entry point
+1. `io_backend` reads lines from a string, a file or standard input.
+2. `lexer` turns them into tokens.
+3. `parser` builds the syntax tree by recursive descent, one function per grammar rule.
+4. `ast/pretty_print` prints the tree.
+
+```
+src/
+├── ast/            syntax tree and its printer
+├── lexer/          tokens
+├── parser/         recursive descent parser
+├── exec/           execution (to do)
+├── io_backend/     input and command-line options
+├── variables/      shell variables (to do)
+└── main.rs
+```
+
+## Tests
+
+`tests/integration` holds the shell scripts for the future execution engine, and `test_suite.py`,
+which compares the output with `bash --posix`. They cannot pass until execution works.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
